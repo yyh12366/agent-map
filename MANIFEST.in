@@ -1,0 +1,2 @@
+include LAUNCH_POSTS.md
+include tests/*.py

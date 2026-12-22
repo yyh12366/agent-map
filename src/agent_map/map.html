@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Agent Map · Topology</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182339;--muted:#586779;--line:#dce3eb;--blue:#3053c7}
+body{margin:0;background:#f5f7fb;color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap{width:min(1180px,94%);margin:auto}
+header .wrap,.rail,nav,.tools,.legend,button,label,.brand,.tag,.device h2{display:flex;align-items:center;gap:10px}
+header .wrap,.rail{justify-content:space-between}
+header .wrap{height:65px}
+.brand{font-size:19px;letter-spacing:-.8px;font-weight:750}
+.brand svg{background:#172744;color:#7ef1ce;padding:6px;border-radius:10px;width:34px;height:34px}
+svg{height:18px;width:18px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.tag{font:600 11px ui-monospace,monospace;letter-spacing:1px;color:#17634f;background:#e7f9f2;padding:7px 11px;border-radius:20px}
+.tag:before{content:"";width:7px;height:7px;background:#1cad81;border-radius:50%}
+.rail{margin:28px 0 22px;flex-wrap:wrap}
+h1{font-size:clamp(26px,3vw,34px);letter-spacing:-1.3px;margin:0 0 3px;line-height:1.25}
+p{margin:0;color:var(--muted)}
+nav{background:#e8edf4;padding:4px;gap:2px;border-radius:12px}
+button,input{color:inherit;background:none;font:inherit;border:0}
+button{cursor:pointer;font-weight:600;font-size:13px;padding:9px 14px;border-radius:8px;color:#485972}
+button:hover{background:#f1f5fa}
+nav [aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #16234520}
+:focus-visible,label:focus-within{outline:3px solid #6387ef;outline-offset:2px}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 20px #223b6410;overflow:hidden}
+.tools{padding:16px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+label{border:1px solid #cfd8e5;border-radius:9px;padding:8px 12px;color:var(--muted);width:min(300px,100%)}
+input{min-width:0;width:100%;color:var(--ink);outline:none!important}
+.legend{margin-left:auto;gap:20px;color:var(--muted);font-size:12px}
+.legend span,#cross{display:flex;align-items:center;gap:8px}
+.legend span:before,#cross:before{content:"";width:24px;border-bottom:2px solid #718096}
+#cross{padding:7px 9px;font-size:12px;border:1px solid var(--line)}
+#cross:before{border-bottom-style:dashed}
+#cross[aria-pressed=true]{background:#f1f5ff;color:var(--blue);border-color:#d5dffd}
+#cross[aria-pressed=true]:before{border-color:var(--blue)}
+#reset{border-left:1px solid var(--line);border-radius:0}
+.scroll{overflow-x:auto;background:radial-gradient(#e4e9f1 .85px,transparent 1px) 0 0/16px 16px,#fafbfd}
+#board{min-width:790px;padding:20px 3% 26px;position:relative}
+.row{display:grid;grid-template-columns:1fr 1.09fr 1fr;column-gap:10%;align-items:stretch;position:relative}
+.head{font:600 11px ui-monospace,monospace;letter-spacing:1.6px;color:var(--muted);text-align:center}
+.lane{margin-top:16px}
+.node{position:relative;z-index:1;background:#fff;box-shadow:0 2px 4px #26355508;border:1px solid #d8e0e9;padding:14px;border-radius:13px;text-align:left;gap:13px;color:var(--ink);width:100%;min-width:0;transition:opacity .15s}
+.node.agent{background:var(--tint);border-color:color-mix(in srgb,var(--c) 30%,white)}
+.node:hover,.node[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 3px var(--tint),0 4px 10px #26355516}
+.node b{font-size:15px;letter-spacing:-.3px;display:block}
+.node small{display:block;color:#53647a;font-size:12px;font-weight:450;margin-top:3px}
+.tile{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;color:var(--c);background:var(--tint);border-radius:10px}
+.agent .tile{background:var(--c);color:white}
+.tile svg{width:21px;height:21px}
+#edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wire{stroke-width:2;stroke:var(--c)}
+.bridge{stroke-dasharray:5 5;opacity:.68;stroke-width:1.6}
+.dim{opacity:.25}
+.wire.dim{opacity:.09}
+#devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px;padding:24px;background:#f8fafd}
+.device{background:white;border:1px solid var(--line);border-radius:14px;padding:18px}
+.device h2{font-size:16px;margin:0 0 15px}
+.device button{margin-top:10px}
+#status{padding:14px 22px;border-top:1px solid var(--line);font-size:13px}
+footer{padding:16px 0 28px;color:var(--muted);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:700px){
+.rail{margin:18px 0;gap:14px}.tools{padding:12px;gap:8px}.legend{gap:8px;margin:0}label{width:100%}
+#reset{margin-left:auto;padding:7px}.wrap{width:95%}#board{min-width:760px}.node{padding:11px 8px;gap:8px}
+}
+</style>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h6q2 0 2 2v8q0 2 2 2h4M5 18h2q2 0 2-2V8q0-2 2-2h8"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="18" r="2"/></svg>agent-map</div><span class="tag" id="mode"></span></div></header>
+<main class="wrap">
+<div class="rail"><div><h1>Agent topology</h1><p id="counts"></p></div>
+<nav aria-label="View"><button id="topology">Topology</button><button id="hosts">Devices</button></nav></div>
+<section class="panel" aria-label="Agent inventory">
+<div class="tools"><label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" id="query" placeholder="Search roles, tools or devices" aria-label="Search roles, tools or devices"></label>
+<div class="legend"><span>Primary</span><button id="cross" aria-pressed="true">Cross-links</button></div><button id="reset">Reset</button></div>
+<div class="scroll"><div id="board">
+<svg id="edges" aria-hidden="true"></svg>
+<div class="row head"><span>01 / INPUT</span><span>02 / AGENT</span><span>03 / OUTPUT</span></div>
+</div></div>
+<div id="devices" hidden></div>
+<p id="status" role="status"></p>
+</section>
+<footer id="note"></footer>
+</main>
+<script type="application/json" id="report">__REPORT__</script>
+<script>
+const $ = id => document.getElementById(id);
+const {lanes, links, mode, skipped} = JSON.parse($('report').textContent);
+const board = $('board'), edges = $('edges'), query = $('query');
+const devices = [...new Set(lanes.map(l => l.device))];
+const colors = [['#365ed5','#edf3ff'],['#087e75','#e6f8f4'],['#a65b08','#fff5df'],['#c44056','#fff0f2'],['#7350bd','#f3efff']];
+const symbols = {
+  topology:'M3 4h6v5H3zM15 15h6v5h-6zM9 6h9v9M6 9v9h9',
+  hosts:'M3 4h18v12H3zM12 16v4M8 20h8',
+  reset:'M3 5v6h6M4 10a8 8 0 1 1 2 8',
+  bot:'M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2M12 7V3M10 3h4M8 12v3M16 12v3',
+  input:'M13 4h7v16h-7M3 12h12M10 7l5 5-5 5',
+  output:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h5',
+  code:'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 3',
+  alert:'M12 3 2 20h20zM12 9v4M12 16v.2',
+  check:'M4 4h16v16H4zM7 12l3 3 6-6'
+};
+function svg(type, attrs) {
+  const el = document.createElementNS(edges.namespaceURI, type);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  return el;
+}
+function icon(name) {
+  const el = svg('svg',{viewBox:'0 0 24 24','aria-hidden':true});
+  el.append(svg('path',{d:symbols[name]}));
+  return el;
+}
+function add(parent, tag, cls, text='') {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+for (const id of ['topology','hosts','reset']) $(id).prepend(icon(id));
+$('mode').textContent = mode.toUpperCase() + ' / OFFLINE';
+const count = (n, label) => n+' '+label+(n===1?'':'s');
+$('counts').textContent = [count(lanes.length,'lane'), count(devices.length,'device'), count(links.length,'cross-link')].join('   ·   ');
+$('note').textContent = mode === 'Demo' ? 'Fictional workflow · No local files scanned' :
+  'Configuration snapshot · Lines describe groups and direct command matches, not live traffic. Skipped inputs: '+skipped;
+let focus = null, showLinks = true, hostView = false;
+const nodes = [], wires = [];
+function tint(el, index) {
+  const [color, tint] = colors[index % colors.length];
+  el.style.setProperty('--c',color);
+  el.style.setProperty('--tint',tint);
+}
+function card(parent, i, col, symbol) {
+  const l = lanes[i], el = add(parent,'button','node'+(col===1?' agent':''));
+  tint(el,i);
+  add(el,'span','tile').append(icon(symbol));
+  const copy = add(el,'span','');
+  add(copy,'b','',l.nodes[col]);
+  add(copy,'small','',l.notes[col]);
+  el.title = l.device;
+  return el;
+}
+lanes.forEach((l,i) => {
+  const row = add(board,'div','row lane');
+  const input = mode==='Demo'?['input','check','code','clock','alert'][i]:'input';
+  [input,'bot',mode==='Demo' && i===2?'check':'output'].forEach((symbol,col) => {
+    const el = card(row,i,col,symbol), id = i*3+col;
+    el.onclick = () => { query.value=''; focus = focus===id?null:id; paint(); };
+    nodes.push(el);
+  });
+});
+devices.forEach(name => {
+  const panel = add($('devices'),'section','device');
+  add(panel,'h2','',name).prepend(icon('hosts'));
+  lanes.forEach((l,i) => {
+    if (l.device!==name) return;
+    const el = card(panel,i,1,'bot');
+    el.dataset.index = i;
+    el.onclick = () => { focus=i*3+1; query.value=''; view(false); nodes[focus].focus(); };
+  });
+});
+function wire(a,b,bridge) {
+  const group = svg('g',{class:bridge?'wire bridge':'wire'});
+  tint(group,Math.floor(a/3));
+  group.append(svg('path',{}),svg('circle',{r:3,fill:'white'}),svg('path',{}));
+  edges.append(group);
+  wires.push({a,b,bridge,group});
+}
+links.forEach(([a,b])=>wire(a,b,true));
+lanes.forEach((_,i)=>{ wire(i*3,i*3+1,false); wire(i*3+1,i*3+2,false); });
+function draw() {
+  if(hostView) return;
+  const box = board.getBoundingClientRect();
+  for(const {a,b,group} of wires) {
+    const left = nodes[a].getBoundingClientRect(), right = nodes[b].getBoundingClientRect();
+    const x = left.right-box.left, y = left.top+left.height/2-box.top;
+    const u = right.left-box.left, v = right.top+right.height/2-box.top;
+    const [path,dot,arrow] = group.children;
+    path.setAttribute('d',`M${x} ${y} C${u-8} ${y},${x+8} ${v},${u-5} ${v}`);
+    dot.setAttribute('cx',x+3); dot.setAttribute('cy',y);
+    arrow.setAttribute('d',`M${u-10} ${v-4}l5 4-5 4`);
+  }
+}
+function paint() {
+  const q = query.value.toLowerCase().trim();
+  const matches = lanes.map(l => [l.device,...l.nodes,...l.notes].join(' ').toLowerCase().includes(q));
+  const active = new Set();
+  matches.forEach((yes,i)=>{
+    if(focus===null?yes:Math.floor(focus/3)===i) for(let j=0;j<3;j++) active.add(i*3+j);
+  });
+  if(focus!==null && showLinks) for(const [a,b] of links) {
+    if(a===focus || b===focus) { active.add(a); active.add(b); }
+  }
+  nodes.forEach((el,id)=>{
+    el.classList.toggle('dim',!active.has(id));
+    el.setAttribute('aria-pressed',focus===id);
+  });
+  for(const {a,b,bridge,group} of wires) {
+    group.style.display = bridge && !showLinks?'none':'';
+    group.classList.toggle('dim',!active.has(a)||!active.has(b));
+  }
+  for(const panel of $('devices').children) {
+    for(const el of panel.querySelectorAll('button')) el.hidden = !matches[el.dataset.index];
+    panel.hidden = !panel.querySelector('button:not([hidden])');
+  }
+  $('cross').setAttribute('aria-pressed',showLinks);
+  $('cross').disabled = !links.length;
+  const found = matches.filter(Boolean).length;
+  const selected = lanes[Math.floor(focus/3)];
+  $('status').textContent = !lanes.length?'No supported configuration found. Try --demo.':
+    focus!==null?selected.nodes.join(' → ')+' · '+selected.device:
+    q?(found?count(found,'matching lane'):'No matches. Clear the search to see all roles.'):
+    hostView?'Select a role to trace it on the map.':'Select a node to focus its route. Press Esc to reset.';
+}
+function view(hosts) {
+  hostView = hosts;
+  if(hosts) focus=null;
+  board.parentElement.hidden = hosts;
+  document.querySelector('.legend').hidden = hosts;
+  $('devices').hidden = !hosts;
+  $('hosts').setAttribute('aria-pressed',hosts);
+  $('topology').setAttribute('aria-pressed',!hosts);
+  paint(); draw();
+}
+$('hosts').onclick = ()=>view(true);
+$('topology').onclick = ()=>view(false);
+$('cross').onclick = ()=>{ showLinks=!showLinks; paint(); };
+query.oninput = ()=>{ focus=null; paint(); };
+$('reset').onclick = ()=>{ query.value=''; focus=null; showLinks=true; view(false); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('reset').click(); });
+new ResizeObserver(draw).observe(board);
+view(false);
+</script>
+</html>

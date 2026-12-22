@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-map"
+version = "0.1.0"
+description = "Local, anonymized maps of agent configuration and automation"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+agent-map = "agent_map.__main__:main"
+
+[tool.setuptools]
+packages = ["agent_map"]
+package-dir = {"" = "src"}
+
+[tool.setuptools.package-data]
+agent_map = ["map.html"]
