@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yyh12366.github.io/agent-map/sitemap.xml
