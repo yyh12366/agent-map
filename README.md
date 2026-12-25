@@ -4,6 +4,8 @@
 
 Python 3.11+ · Standard library at runtime · MIT · [中文](#中文)
 
+Explore all free browser-native tools & guides: https://yyh12366.github.io/
+
 ## Try it without scanning
 
 From a source checkout in a POSIX shell, run the following command. Open
